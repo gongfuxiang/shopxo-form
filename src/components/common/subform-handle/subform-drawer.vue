@@ -31,6 +31,8 @@
 </template>
 
 <script lang="ts" setup>
+import { build_show_hidden_component_map, form_value_match, get_show_hidden_controller_items, is_component_visible_by_show_hidden, normalize_show_hidden_id } from '@/utils';
+
 const title = defineModel('title', { type: String, default: '' });
 const drawer_visible = defineModel('visible', { type: Boolean, default: false });
 const total = defineModel('total', { type: Number, default: 1 });
@@ -44,30 +46,19 @@ interface DiyItem {
 }
 // 计算属性：根据显隐规则过滤出需要显示的组件
 const filteredDiyData = computed(() => {
-    const componentMap = new Map(form_data.value.map((item: any) => [item.id, item])) as any;
-    // 取出所有设置显隐规则的组件
-    const list = form_data.value.filter((item: any) => ['single-text', 'select', 'radio-btns'].includes(item.key) && ['select', 'radio-btns'].includes(item.com_data.type) && item.com_data.show_hidden_list.length > 0);
+    const componentMap = build_show_hidden_component_map(form_data.value) as any;
+    const list = get_show_hidden_controller_items(form_data.value);
     const list_map = list.map((item: DiyItem) => ({ id: item.id, list: item.com_data.show_hidden_list }));
     return form_data.value.filter((item: DiyItem) => {
         // 优先判断是否启用
         if (item.is_enable !== '1') return false;
 
         if (list_map.length === 0) return true;
-        // 将所有的内容的组件进行筛选
-        const isShownByRule = list_map.some((list_item: any) => {
-            const targetComponent = componentMap.get(list_item.id);
-            // 判断显隐规则对应的组件是否存在
+        return is_component_visible_by_show_hidden(item.id, list_map, (controllerId, ruleValue) => {
+            const targetComponent = componentMap.get(normalize_show_hidden_id(controllerId));
             if (!targetComponent) return false;
-            return list_item.list.some((hidden_item: any) => {
-                // 判断当前组件是否在显隐规则中，如果不在，直接显示，否则的话判断值是否存在
-                if (hidden_item.is_show.includes(item.id)) {
-                    return targetComponent.com_data.form_value.includes(hidden_item.value);
-                } else {
-                    return true;
-                }
-            });
+            return form_value_match(targetComponent.com_data.form_value, ruleValue);
         });
-        return isShownByRule;
     });
 });
 const emit = defineEmits(['add', 'copy', 'previousPage', 'nextPage', 'change' ]);

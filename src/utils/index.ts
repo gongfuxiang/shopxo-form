@@ -926,6 +926,80 @@ export const get_border_left_right_size = (new_style: border_style) => {
     return 0;
 };
 
+type ShowHiddenRule = { value: string; is_show: string[] };
+type ShowHiddenControllerMap = { id: string | number; list: ShowHiddenRule[] };
+
+export const normalize_show_hidden_id = (id: string | number) => String(id);
+
+export const get_show_hidden_controller_items = (items: { key: string; com_data: { type: string; show_hidden_list: unknown[] } }[]) =>
+    items.filter(
+        (item) =>
+            ['single-text', 'select', 'radio-btns'].includes(item.key) &&
+            ['select', 'radio-btns'].includes(item.com_data.type) &&
+            item.com_data.show_hidden_list.length > 0,
+    );
+
+export const build_show_hidden_component_map = <T extends { id: string | number }>(items: T[]) =>
+    new Map(items.map((item) => [normalize_show_hidden_id(item.id), item]));
+
+/** 显隐规则：单选用 ===，多选用 includes，避免字符串 includes 误匹配 */
+export const form_value_match = (formValue: unknown, ruleValue: string): boolean => {
+    if (isEmpty(ruleValue)) {
+        return false;
+    }
+    if (Array.isArray(formValue)) {
+        return formValue.includes(ruleValue);
+    }
+    return formValue === ruleValue;
+};
+
+/**
+ * 根据显隐规则判断组件是否应显示。
+ * 未被任何规则「显示」列表收录的组件默认显示；被收录的组件需至少有一条对应规则命中才显示。
+ * 控制字段自身不可见时，其规则不会生效（链式级联）。
+ */
+export const is_component_visible_by_show_hidden = (
+    itemId: string | number,
+    list_map: ShowHiddenControllerMap[],
+    isRuleMatched: (controllerId: string, ruleValue: string) => boolean,
+) => {
+    const controlledIds = new Set<string>();
+    list_map.forEach(({ list }) => {
+        list.forEach((hidden_item) => {
+            hidden_item.is_show.forEach((id) => controlledIds.add(normalize_show_hidden_id(id)));
+        });
+    });
+    const visiting = new Set<string>();
+    const isVisible = (id: string | number): boolean => {
+        const nid = normalize_show_hidden_id(id);
+        if (visiting.has(nid)) {
+            return false;
+        }
+        if (!controlledIds.has(nid)) {
+            return true;
+        }
+        visiting.add(nid);
+        const visible = list_map.some((list_item) => {
+            const controllerId = normalize_show_hidden_id(list_item.id);
+            const rulesForItem = list_item.list.filter((hidden_item) =>
+                hidden_item.is_show.some((showId) => normalize_show_hidden_id(showId) === nid),
+            );
+            if (rulesForItem.length === 0) {
+                return false;
+            }
+            return rulesForItem.some((hidden_item) => {
+                if (controlledIds.has(controllerId) && !isVisible(controllerId)) {
+                    return false;
+                }
+                return isRuleMatched(controllerId, hidden_item.value);
+            });
+        });
+        visiting.delete(nid);
+        return visible;
+    };
+    return isVisible(itemId);
+};
+
 // 只有没有其他提示warning的时候才提示
 export const is_show_message_warning = (message: string) => {
     if (document.querySelectorAll(".el-message.el-message--warning").length < 3) {

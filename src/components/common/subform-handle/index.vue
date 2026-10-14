@@ -85,7 +85,7 @@
 <script lang="ts" setup>
 import { cloneDeep, isEmpty } from "lodash";
 import { commonStore } from "@/store";
-import { checkbox_range_handle, get_format_checks, get_format_checks_v2, get_math, number_range_handle } from "@/utils";
+import { build_show_hidden_component_map, checkbox_range_handle, form_value_match, get_format_checks, get_format_checks_v2, get_math, get_show_hidden_controller_items, is_component_visible_by_show_hidden, normalize_show_hidden_id, number_range_handle } from "@/utils";
 const common_store = commonStore();
 const props = defineProps({
     value: {
@@ -130,43 +130,27 @@ const show_row = (index: number, id: string) => {
 };
 // 判断childer符合显隐规则的数量
 const filtered_Data = (type: string, index?: number) => { 
-    const componentMap = new Map(form.value.children.map((item: any) => [item.id, item])) as any;
-
-    // 取出所有设置显隐规则的组件
-    const list = form.value.children.filter((item: any) => ['single-text', 'select', 'radio-btns'].includes(item.key) && ['select', 'radio-btns'].includes(item.com_data.type) && item.com_data.show_hidden_list.length > 0);
+    const componentMap = build_show_hidden_component_map(form.value.children) as any;
+    const list = get_show_hidden_controller_items(form.value.children);
     const list_map = list.map((item: DiyItem) => ({ id: item.id, list: item.com_data.show_hidden_list }));
     return form.value.children.filter((item: DiyItem) => {
         // 优先判断是否启用
         if (item.is_enable !== '1') return false;
 
         if (list_map.length === 0) return true;
-        // 将所有的内容的组件进行筛选
-        const isShownByRule = list_map.some((list_item: any) => {
-            const targetComponent = componentMap.get(list_item.id);
-            // 判断显隐规则对应的组件是否存在
+        return is_component_visible_by_show_hidden(item.id, list_map, (controllerId, ruleValue) => {
+            const cid = normalize_show_hidden_id(controllerId);
+            const targetComponent = componentMap.get(cid);
             if (!targetComponent) return false;
-            return list_item.list.some((hidden_item: any) => {
-                // 判断当前组件是否在显隐规则中，如果不在，直接显示，否则的话判断值是否存在
-                if (hidden_item.is_show.includes(item.id)) {
-                    if (type == 'all') {
-                        // 判断所有的是否满足条件
-                        const data = form.value.form_value.filter((form_item: any) => form_item[list_item.id].includes(hidden_item.value))
-                        return data.length > 0;
-                    } else {
-                        // 判断是单个还是多个内容
-                        if (index == null) {
-                            return false;
-                        } else {
-                            // 否则判断当前组件的值是否存在
-                            return form.value.form_value[index][list_item.id].includes(hidden_item.value);
-                        }
-                    }
-                } else {
-                    return true;
-                }
-            });
+            if (type == 'all') {
+                return form.value.form_value.some((form_item: any) => form_value_match(form_item[cid] ?? form_item[controllerId], ruleValue));
+            }
+            if (index == null) {
+                return false;
+            }
+            const row = form.value.form_value[index];
+            return form_value_match(row?.[cid] ?? row?.[controllerId], ruleValue);
         });
-        return isShownByRule;
     });
 };
 const children = computed(() => props.isPreview || props.isDefault ? filteredDiyData.value : form.value.children.filter((item: any) => item.is_enable === '1'));

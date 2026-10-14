@@ -53,16 +53,13 @@ onMounted(async () => {
     }
 });
 const new_link = computed(() => {
-    let uuid_val = '';
-    if (get_cookie('uuid_name')) {
-        uuid_val = get_cookie('uuid_name');
-    } else {
-        uuid_val = get_math();
-        set_cookie('uid_name', uuid_val);
-    }
-    let url = common_store.common.config.preview_url;
-    // 判断是否包含? 如果包含？的话就是添加参数，否则就是添加？后添加参数
-    return url + (url.includes('?') ? '&id=' : '?id=') + get_id() + token.value + '&uuid=' + uuid_val;
+    const cfg = common_store.common.config;
+    const form_id = get_id();
+    // 直接打开前台填表页（与 C 端一致），不嵌 admin/preview 双层 iframe
+    const host = (cfg.attachment_host || window.location.origin).replace(/\/$/, '');
+    const url = `${host}/?s=forminput/index/id/${form_id}.html`;
+    const sep = url.includes('?') ? '&' : '?';
+    return `${url}${sep}is_debug=1&preview_t=${key.value || Date.now()}`;
 });
 // 监听dialog_visible
 watch(
