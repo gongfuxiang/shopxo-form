@@ -440,8 +440,8 @@ export const tabs_style = (color: string, style: string | number | boolean | und
  * @returns {Promise<string>} 返回一个Promise，解析为包含资源URL的字符串
  */
 export const online_url = async (directory: string = '') => {
-    if (import.meta.env.VITE_APP_BASE_API == '/dev-api') {
-        let temp_data = await import(import.meta.env.VITE_APP_BASE_API == '/dev-api' ? '../../temp.d' : '../../temp_pro.d');
+    if (import.meta.env.DEV) {
+        let temp_data = await import('../../temp.d');
         return temp_data.default.temp_attachment_host + directory;
     } else {
         // let attachemnt_host = common.config.attachment_host;

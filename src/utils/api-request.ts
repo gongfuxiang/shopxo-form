@@ -26,12 +26,20 @@ const pendingRequests = new Map();
 // 不需要认证的接口
 const release_url = ['attachmentapi/attachmentupload'];
 // 创建 axios 实例
-const index = window.location.href.lastIndexOf('?s=');
-const new_data = window.location.href.substring(0, index);
-const new_index = new_data.lastIndexOf('/');
-const pro_url = window.location.href.substring(0, new_index);
+let pro_url = window.location.origin;
+const s_index = window.location.href.lastIndexOf('?s=');
+if (s_index !== -1) {
+    const before_query = window.location.href.substring(0, s_index);
+    const slash_index = before_query.lastIndexOf('/');
+    pro_url = slash_index !== -1 ? before_query.substring(0, slash_index) : before_query;
+} else {
+    const php_index = window.location.href.lastIndexOf('.php');
+    if (php_index !== -1) {
+        pro_url = window.location.href.substring(0, php_index);
+    }
+}
 const service = axios.create({
-    baseURL: import.meta.env.VITE_APP_BASE_API_PHP == '/dev-php' ? import.meta.env.VITE_APP_BASE_API_PHP : pro_url + '/api.php?s=',
+    baseURL: import.meta.env.DEV ? import.meta.env.VITE_APP_BASE_API_PHP : pro_url + '/api.php?s=',
     timeout: 60000,
     headers: { 'Content-Type': 'application/json;charset=utf-8', 'X-Requested-With': 'XMLHttpRequest' },
 });
@@ -43,8 +51,8 @@ service.interceptors.request.use(
         // 如果是shop认为是多商户插件使用user_info的cookie
         const cookie = get_type() == 'shop' ? get_cookie('user_info') : get_cookie('admin_info');
         const symbol = config.url?.includes('?') ? '&' : '?';
-        if (import.meta.env.VITE_APP_BASE_API_PHP == '/dev-php') {
-            let temp_data = await import(import.meta.env.VITE_APP_BASE_API_PHP == '/dev-php' ? '../../temp.d' : '../../temp_pro.d');
+        if (import.meta.env.DEV) {
+            let temp_data = await import('../../temp.d');
             config.url = config.url + symbol + 'token=' + temp_data.default.temp_token;
         } else {
             if (cookie && cookie !== null && cookie !== 'null') {

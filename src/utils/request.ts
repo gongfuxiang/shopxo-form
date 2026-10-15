@@ -28,7 +28,7 @@ if (index !== -1) {
     pro_url = window.location.href.substring(0, index) + '.php';
 }
 const service = axios.create({
-    baseURL: import.meta.env.VITE_APP_BASE_API == '/dev-api' ? import.meta.env.VITE_APP_BASE_API : pro_url + '?s=',
+    baseURL: import.meta.env.DEV ? import.meta.env.VITE_APP_BASE_API : pro_url + '?s=',
     timeout: 60000,
     headers: { 'Content-Type': 'application/json;charset=utf-8', 'X-Requested-With': 'XMLHttpRequest' },
 });
@@ -39,8 +39,8 @@ service.interceptors.request.use(
         // 如果是shop认为是多商户插件使用user_info的cookie
         const cookie = get_type() == 'shop' ? get_cookie('user_info') : get_cookie('admin_info');
         const symbol = config.url?.includes('?') ? '&' : '?';
-        if (import.meta.env.VITE_APP_BASE_API == '/dev-api') {
-            let temp_data = await import(import.meta.env.VITE_APP_BASE_API == '/dev-api' ? '../../temp.d' : '../../temp_pro.d');
+        if (import.meta.env.DEV) {
+            let temp_data = await import('../../temp.d');
             config.url = config.url + symbol + 'token=' + temp_data.default.temp_token;
         } else {
             if (cookie && cookie !== null && cookie !== 'null') {

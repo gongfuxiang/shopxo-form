@@ -101,8 +101,8 @@ const common_init = async () => {
         }
     }
     // 获取用户id
-    if (import.meta.env.VITE_APP_BASE_API == '/dev-api') {
-        let temp_data = await import(import.meta.env.VITE_APP_BASE_API == '/dev-api' ? '../../../temp.d.ts' : '../../../temp_pro.d.ts');
+    if (import.meta.env.DEV) {
+        let temp_data = await import('../../../temp.d.ts');
         token.value = '&token=' + temp_data.default.temp_token;
     } else {
         // 如果是shop认为是多商户插件使用user_info的cookie
@@ -146,7 +146,7 @@ const init = () => {
             loading_event();
         });
     } else {
-        if (import.meta.env.VITE_APP_BASE_API == '/dev-api') {
+        if (import.meta.env.DEV) {
             form.value = data_handle(form.value);
             // 公共配置信息
             common_store.set_form_layout(form.value.overall_config.style_settings);
@@ -351,7 +351,7 @@ const save_formmat_form_data = (data: form_data_item, close: boolean = false, is
                     form.value.id = String(res.data);
                 }
                 // 本地的时候会补id参数
-                if (import.meta.env.VITE_APP_BASE_API == '/dev-api') {
+                if (import.meta.env.DEV) {
                    history.pushState({}, '', '?s=forminput/saveinfo/id/' + res.data + '.html');
                 }
             }

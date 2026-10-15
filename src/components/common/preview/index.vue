@@ -43,8 +43,8 @@ const cookie = get_cookie('admin_info') || '';
 const token = ref('');
 const key = ref(0);
 onMounted(async () => {
-    if (import.meta.env.VITE_APP_BASE_API == '/dev-api') {
-        let temp_data = await import(import.meta.env.VITE_APP_BASE_API == '/dev-api' ? '../../../../temp.d.ts' : '../../../../temp_pro.d');
+    if (import.meta.env.DEV) {
+        let temp_data = await import('../../../../temp.d.ts');
         token.value = '&token=' + temp_data.default.temp_token;
     } else {
         if (cookie && cookie !== null && cookie !== 'null') {
