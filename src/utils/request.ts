@@ -2,6 +2,7 @@ import axios, { InternalAxiosRequestConfig, AxiosResponse } from 'axios';
 import { ElMessage, ElMessageBox, type MessageHandler } from 'element-plus';
 import { get_cookie } from './index';
 import { get_type } from './common';
+import { get_login_failure_jump } from './login-jump';
 
 // 提示拦截
 
@@ -68,12 +69,20 @@ service.interceptors.response.use(
                     type: 'warning',
                 }).then(() => {
                     localStorage.clear(); // @vueuse/core 自动导入
-                    window.location.href = data.logout;
+                    // 优先读初始化 config.login_url/logout_url（插件钩子可覆盖）
+                    const jump = get_login_failure_jump(data);
+                    if (jump) {
+                        window.location.href = jump;
+                    } else {
+                        window.location.reload();
+                    }
                 });
             }
+            // 必须 reject，否则业务 .then 会当成成功（保存成功提示）
+            return Promise.reject('login_failure');
         } else {
             message_error(msg || message || '系统出错');
-            return Promise.reject('Error');
+            return Promise.reject(msg || message || '系统出错');
             // return Promise.reject(new Error(msg || 'Error'));
         }
     },

@@ -41,6 +41,8 @@ export const commonStore = defineStore('common', () => {
             forminput_market_url: '',
             forminput_save_url: '',
             forminput_upload_url: '',
+            login_url: '', // 登录失效跳转登录页
+            logout_url: '', // 登录失效跳转退出页
             attachment_category_operate: {} as any, // 附件分类权限
             attachment_operate: {} as any, // 附件权限
             forminput_config_operate: {} as any, // 表单配置权限
